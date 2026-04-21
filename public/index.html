@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Đánh giá ca khám — TTYT Khu vực Liên Chiểu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --brand-teal: #0B6E55;
+    --brand-teal-dark: #084A3A;
+    --brand-gold: #D4A24C;
+    --brand-cream: #FAF7F0;
+    --brand-ink: #1A2E2A;
+    --brand-ash: #6B7670;
+  }
+  * { -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--brand-cream);
+    color: var(--brand-ink);
+    overscroll-behavior: none;
+  }
+  .font-display { font-family: 'Playfair Display', serif; }
+  .texture {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(212,162,76,0.08) 0%, transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(11,110,85,0.06) 0%, transparent 45%);
+  }
+  .card-shadow { box-shadow: 0 1px 2px rgba(26,46,42,0.04), 0 8px 24px -8px rgba(26,46,42,0.08); }
+  .card-shadow-lg { box-shadow: 0 2px 4px rgba(26,46,42,0.05), 0 20px 40px -12px rgba(26,46,42,0.14); }
+  .star-btn { transition: transform 0.12s ease; cursor: pointer; }
+  .star-btn:active { transform: scale(0.88); }
+  .star-btn.selected { animation: pop 0.3s ease; }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+  .screen {
+    position: absolute; inset: 0;
+    opacity: 0; pointer-events: none;
+    transform: translateX(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .screen.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+  .chip {
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid rgba(11,110,85,0.2);
+    background: white; font-size: 13px; font-weight: 500;
+    color: var(--brand-teal-dark); cursor: pointer;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .chip.active { background: var(--brand-teal); color: white; border-color: var(--brand-teal); }
+  .avatar {
+    background: linear-gradient(135deg, #0B6E55 0%, #084A3A 100%);
+    color: white; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+  }
+  .role-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .role-doctor { background: #E8F1EE; color: #0B6E55; }
+  .role-nurse { background: #FDF3E0; color: #8A5A1A; }
+  .role-pharmacist { background: #EDE9F6; color: #5B4A9E; }
+  .role-admin { background: #FBEBE9; color: #A33E2A; }
+  .staff-row {
+    border: 2px solid transparent;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .staff-row.rated { border-color: #C0D9CE; }
+  .staff-row.active { border-color: var(--brand-teal); box-shadow: 0 10px 25px -10px rgba(11,110,85,0.3); }
+  .mini-star {
+    color: #D4A24C; font-size: 14px; line-height: 1;
+  }
+  .mini-star.empty { color: #E0DFD8; }
+  .step-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    background: #E8F1EE; color: #0B6E55;
+  }
+  .step-pill.pending {
+    background: #F5F2E8; color: #8A7A55;
+  }
+  .progress-bar-wrap {
+    height: 6px; background: rgba(11,110,85,0.1); border-radius: 999px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; background: var(--brand-teal); border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+  .success-circle { animation: draw-circle 0.5s ease-out both; }
+  @keyframes draw-circle {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  .success-check {
+    animation: draw-check 0.6s ease-out 0.2s both;
+    stroke-dasharray: 100;
+  }
+  @keyframes draw-check {
+    from { stroke-dashoffset: 100; opacity: 0; }
+    to { stroke-dashoffset: 0; opacity: 1; }
+  }
+  .error-shake { animation: shake 0.4s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+  }
+  .sparkle {
+    position: absolute; pointer-events: none;
+    font-size: 18px; opacity: 0;
+    animation: sparkle-up 1.2s ease-out forwards;
+  }
+  @keyframes sparkle-up {
+    0% { opacity: 0; transform: translateY(0) scale(0.5); }
+    40% { opacity: 1; transform: translateY(-18px) scale(1); }
+    100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+  }
+  @media (min-width: 768px) {
+    body { background: #1a2e2a; padding: 2rem 0; }
+    .app-frame {
+      max-width: 420px; margin: 0 auto;
+      background: var(--brand-cream);
+      border-radius: 40px; overflow: hidden;
+      height: calc(100vh - 4rem); max-height: 880px;
+      position: relative; border: 12px solid #0a1a17;
+      box-shadow: 0 40px 80px -20px rgba(0,0,0,0.5);
+    }
+    .desktop-header {
+      position: fixed; top: 2rem; left: 2rem;
+      color: #faf7f0; z-index: 50; max-width: 340px;
+    }
+  }
+  @media (max-width: 767px) {
+    .app-frame { min-height: 100vh; position: relative; }
+    .desktop-header { display: none; }
+  }
+  .dashboard-link {
+    position: fixed; top: 20px; right: 20px; z-index: 100;
+    background: rgba(255,255,255,0.95);
+    padding: 8px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 500;
+    color: var(--brand-teal-dark); text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08); backdrop-filter: blur(8px);
+  }
+  @media (min-width: 768px) {
+    .dashboard-link { top: auto; bottom: 2rem; right: 2rem; }
+  }
+  .loader {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 3px solid rgba(11,110,85,0.2);
+    border-top-color: var(--brand-teal);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="desktop-header">
+  <div class="font-display text-2xl">TTYT Khu vực Liên Chiểu</div>
+  <div class="text-sm opacity-60 mt-1">Demo v3 · đánh giá ca khám với token 1-lần</div>
+  <div class="text-xs opacity-50 mt-4 leading-relaxed border-l-2 border-amber-300/30 pl-3">
+    Bản demo mô phỏng luồng: BN nhận link Zalo/SMS sau khi HIS đóng bệnh án → mở link → đánh giá từng NV đã tiếp xúc trong ca khám đó. Link dùng 1 lần duy nhất.
+  </div>
+</div>
+
+<a href="dashboard.html" class="dashboard-link">Dashboard lãnh đạo →</a>
+
+<div class="app-frame texture">
+
+  <!-- SCREEN 0: LOADING TOKEN -->
+  <section id="screen-loading" class="screen active">
+    <div class="flex flex-col items-center justify-center h-full px-6 gap-4">
+      <div class="loader"></div>
+      <div class="text-sm" style="color: var(--brand-ash);">Đang tải ca khám...</div>
+    </div>
+  </section>
+
+  <!-- SCREEN X: INVALID / EXPIRED -->
+  <section id="screen-invalid" class="screen">
+    <div class="flex flex-col items-center justify-center min-h-full px-6 py-12 text-center">
+      <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6"
+           style="background: #FBEBE9;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A33E2A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+      </div>
+      <h2 class="font-display text-2xl mb-3" id="invalidTitle">Liên kết không hợp lệ</h2>
+      <p class="text-sm mb-6" style="color: var(--brand-ash);" id="invalidMsg">
+        Link đánh giá có thể đã hết hạn hoặc đã được sử dụng.
+      </p>
+      <div class="text-xs leading-relaxed max-w-xs" style="color: var(--brand-ash);">
+        Nếu bạn cần hỗ trợ, vui lòng gọi Tổng đài TTYT hoặc đến trực tiếp Phòng Công tác xã hội của bệnh viện.
+      </div>
+      <div class="mt-8 p-4 rounded-xl border-2 border-dashed max-w-xs" style="border-color: rgba(11,110,85,0.2);">
+        <div class="text-xs uppercase tracking-wider mb-2" style="color: var(--brand-ash);">Demo mode</div>
+        <div class="text-xs mb-3" style="color: var(--brand-ash);">Không có token. Thử link mẫu:</div>
+        <button onclick="loadDemoToken()" class="w-full py-2.5 rounded-lg text-sm font-semibold text-white" style="background: var(--brand-teal);">
+          Mở phiên demo mẫu
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 1: VISIT OVERVIEW -->
+  <section id="screen-visit" class="screen">
+    <div class="px-6 pt-12 pb-8">
+      <!-- Header -->
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--brand-teal);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-wider" style="color: var(--brand-ash);">TTYT Khu vực Liên Chiểu</div>
+          <div class="font-display text-lg leading-tight" style="color: var(--brand-teal-dark);">Đánh giá ca khám</div>
+        </div>
+      </div>
+
+      <!-- Greeting -->
+      <div class="mb-6">
+        <div class="font-display text-3xl leading-tight mb-2" style="color: var(--brand-ink);">
+          Chào <span id="patientName">bạn</span>,<br>
+          cảm ơn vì đã tin tưởng
+        </div>
+        <p class="text-sm leading-relaxed" style="color: var(--brand-ash);">
+          Trong ca khám vừa qua bạn đã tiếp xúc với <span id="staffCount" class="font-semibold" style="color: var(--brand-teal);">4</span> nhân viên. Vui lòng đánh giá từng người để chúng tôi phục vụ tốt hơn.
+        </p>
+      </div>
+
+      <!-- Visit info card -->
+      <div class="bg-white rounded-2xl p-4 card-shadow mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-xs uppercase tracking-wider" style="color: var(--brand-ash);">Phiên khám</div>
+          <div class="text-xs font-mono" id="visitCode" style="color: var(--brand-teal);">—</div>
+        </div>
+        <div class="text-sm" id="visitDate" style="color: var(--brand-ink);">—</div>
+        <div class="flex items-center gap-2 mt-2 flex-wrap" id="visitPath">
+          <!-- step pills -->
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="mb-5">
+        <div class="flex justify-between text-xs mb-2">
+          <span style="color: var(--brand-ash);">Tiến độ đánh giá</span>
+          <span class="font-semibold" style="color: var(--brand-teal);" id="progressText">0/0</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Staff list -->
+      <div id="staffList" class="space-y-3 mb-6"></div>
+
+      <!-- Submit -->
+      <button id="finishBtn" onclick="finishVisit()" disabled
+              class="w-full py-4 rounded-2xl text-white font-semibold text-base transition-all"
+              style="background: var(--brand-teal); opacity: 0.3;">
+        Hoàn tất đánh giá
+      </button>
+      <p class="text-xs text-center mt-3" style="color: var(--brand-ash);">
+        Bạn có thể bỏ qua 1-2 NV nếu không đánh giá được
+      </p>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: RATE STAFF -->
+  <section id="screen-rate" class="screen">
+    <div class="px-6 pt-8 pb-8 relative">
+      <button onclick="backToVisit()" class="mb-6 flex items-center gap-2 text-sm" style="color: var(--brand-ash);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Quay lại ca khám
+      </button>
+
+      <!-- Context: step in visit -->
+      <div id="rateContext" class="text-xs mb-3 uppercase tracking-wider" style="color: var(--brand-ash);">Bước 1 / 4</div>
+
+      <!-- Staff card -->
+      <div class="bg-white rounded-3xl p-6 card-shadow-lg mb-6 text-center">
+        <div id="rateAvatar" class="avatar w-20 h-20 rounded-full mx-auto mb-4 text-2xl"></div>
+        <div id="rateName" class="font-display text-xl mb-2" style="color: var(--brand-ink);">—</div>
+        <div class="flex items-center justify-center gap-2 mb-2 flex-wrap">
+          <span id="rateRoleBadge" class="role-badge">—</span>
+        </div>
+        <div id="rateContext2" class="text-xs" style="color: var(--brand-ash);">—</div>
+      </div>
+
+      <h3 class="text-center font-display text-2xl mb-1" style="color: var(--brand-ink);">Bạn hài lòng thế nào?</h3>
+      <p class="text-center text-sm mb-6" style="color: var(--brand-ash);">Chạm vào số sao muốn chấm</p>
+
+      <div id="starRow" class="flex justify-center gap-2.5 mb-6 relative" style="min-height: 60px;">
+        <div class="star-btn" data-star="1"></div>
+        <div class="star-btn" data-star="2"></div>
+        <div class="star-btn" data-star="3"></div>
+        <div class="star-btn" data-star="4"></div>
+        <div class="star-btn" data-star="5"></div>
+      </div>
+
+      <div id="ratingLabel" class="text-center font-semibold text-lg mb-6 h-7 transition-all" style="color: var(--brand-teal);">&nbsp;</div>
+
+      <div id="quickTags" class="mb-6" style="display: none;">
+        <p class="text-xs uppercase tracking-wider mb-3 text-center" style="color: var(--brand-ash);">Điều bạn muốn chia sẻ?</p>
+        <div id="tagContainer" class="flex flex-wrap gap-2 justify-center"></div>
+      </div>
+
+      <div id="commentBox" class="mb-6" style="display: none;">
+        <textarea id="commentText" rows="3" placeholder="Góp ý thêm (không bắt buộc)..."
+                  class="w-full p-4 bg-white rounded-2xl text-sm border-none outline-none card-shadow resize-none"></textarea>
+      </div>
+
+      <div class="flex gap-3">
+        <button onclick="skipStaff()" class="flex-1 py-4 rounded-2xl font-semibold text-base border-2"
+                style="border-color: rgba(107,118,112,0.3); color: var(--brand-ash); background: transparent;">
+          Bỏ qua
+        </button>
+        <button id="saveRateBtn" onclick="saveRating()" disabled
+                class="flex-[2] py-4 rounded-2xl text-white font-semibold text-base transition-all"
+                style="background: var(--brand-teal); opacity: 0.3;">
+          Lưu & tiếp tục
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: THANKS -->
+  <section id="screen-thanks" class="screen">
+    <div class="px-6 pt-20 pb-8 text-center h-full flex flex-col">
+      <div class="success-circle mx-auto mb-8 w-24 h-24 rounded-full flex items-center justify-center"
+           style="background: var(--brand-teal);">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
+          <path class="success-check" d="M5 12l5 5L20 7" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <h2 class="font-display text-3xl mb-3" style="color: var(--brand-ink);">Xin cảm ơn!</h2>
+      <p class="text-base mb-2" style="color: var(--brand-ash);">
+        Đánh giá của bạn đã được ghi nhận.
+      </p>
+      <p class="text-sm mb-8" style="color: var(--brand-ash);">
+        Mã phiếu: <span id="ticketCode" class="font-mono font-semibold" style="color: var(--brand-teal);">—</span>
+      </p>
+
+      <div class="bg-white rounded-2xl p-5 card-shadow mb-6 mx-2">
+        <div class="text-xs uppercase tracking-wider mb-3" style="color: var(--brand-ash);">TÓM TẮT</div>
+        <div id="thanksSummary" class="space-y-2 text-sm text-left"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 card-shadow mb-8 mx-2">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#D4A24C" opacity="0.5" class="mx-auto mb-2">
+          <path d="M10 11H6l2-5H5L3 11v6h7v-6zm11 0h-4l2-5h-3l-2 5v6h7v-6z"/>
+        </svg>
+        <p class="text-sm italic leading-relaxed" style="color: var(--brand-ink);">
+          Sự hài lòng của bạn là động lực lớn nhất<br>giúp chúng tôi phục vụ tốt hơn mỗi ngày.
+        </p>
+        <p class="text-xs mt-3" style="color: var(--brand-ash);">— Ban Giám đốc TTYT Liên Chiểu</p>
+      </div>
+
+      <div class="text-xs leading-relaxed max-w-xs mx-auto" style="color: var(--brand-ash);">
+        Link này không thể sử dụng lại. Cảm ơn bạn đã dành thời gian.
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ============ DEMO VISIT DATA ============
+// Phiên khám giả lập (trong thực tế sẽ fetch từ /api/visits/[token])
+// Mô phỏng case: BN đi khám Nội → Xét nghiệm → Chụp Xquang
+function buildDemoVisit(staffPool) {
+  // Pick 1 doctor from Khoa Nội
+  const noi = staffPool.filter(s => s.dept === 'Khoa Nội' && s.role === 'doctor');
+  // Pick 1 KTV from Xét nghiệm
+  const xn = staffPool.filter(s => s.dept === 'Khoa Xét nghiệm' && s.role === 'nurse');
+  // Pick 1 KTV + 1 BS from CĐHA
+  const cdhaKtv = staffPool.filter(s => s.dept === 'Khoa Chẩn đoán hình ảnh' && s.role === 'nurse');
+  const cdhaBs = staffPool.filter(s => s.dept === 'Khoa Chẩn đoán hình ảnh' && s.role === 'doctor');
+  // Pick 1 DS
+  const duoc = staffPool.filter(s => s.dept === 'Khoa Dược — Vật tư thiết bị y tế' && s.role === 'pharmacist');
+
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const steps = [];
+  if (noi.length) steps.push({ label: 'Khám Nội', staff: pick(noi), time: '08:30' });
+  if (xn.length) steps.push({ label: 'Xét nghiệm', staff: pick(xn), time: '09:15' });
+  if (cdhaKtv.length) steps.push({ label: 'Chụp X-quang', staff: pick(cdhaKtv), time: '09:40' });
+  if (cdhaBs.length) steps.push({ label: 'Đọc kết quả', staff: pick(cdhaBs), time: '10:10' });
+  if (duoc.length) steps.push({ label: 'Nhà thuốc', staff: pick(duoc), time: '10:30' });
+
+  return {
+    token: 'demo-' + Math.random().toString(36).slice(2, 10),
+    visitCode: 'KB' + (new Date().getMonth()+1).toString().padStart(2,'0') + Date.now().toString().slice(-5),
+    patientName: 'bạn',
+    visitDate: new Date().toLocaleString('vi-VN', { dateStyle: 'long', timeStyle: 'short' }),
+    steps
+  };
+}
+
+// ============ STATE ============
+const LABELS = {
+  1: 'Rất không hài lòng',
+  2: 'Chưa hài lòng',
+  3: 'Bình thường',
+  4: 'Hài lòng',
+  5: 'Rất hài lòng'
+};
+const TAGS_POSITIVE = ['Tận tình', 'Chuyên môn giỏi', 'Thân thiện', 'Giải thích rõ', 'Nhanh chóng'];
+const TAGS_NEGATIVE = ['Chờ lâu', 'Thái độ chưa tốt', 'Giải thích khó hiểu', 'Thiếu thông tin', 'Cần cải thiện'];
+
+let visit = null;
+let ratings = {};  // { staffId: { stars, tags, comment, status: 'rated'|'skipped' } }
+let currentIdx = -1;
+let currentDraft = null;
+
+// ============ LOAD ============
+async function init() {
+  // Parse token from URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('t');
+
+  if (!token) {
+    // No token → show invalid screen with demo option
+    goTo('screen-invalid');
+    return;
+  }
+
+  // Load staff pool (for demo, we simulate by picking from staff.json)
+  try {
+    const res = await fetch('staff.json');
+    const data = await res.json();
+    const pool = data.staff.filter(s => s.isEvaluable);
+
+    // In production: fetch GET /api/visits/{token} → backend validates token & returns visit
+    // For demo: if token starts with 'demo', build a random demo visit
+    if (token === 'demo' || token.startsWith('demo-')) {
+      visit = buildDemoVisit(pool);
+      renderVisit();
+      goTo('screen-visit');
+    } else {
+      // Unknown token — show invalid
+      goTo('screen-invalid');
+    }
+  } catch(e) {
+    goTo('screen-invalid');
+  }
+}
+
+function loadDemoToken() {
+  window.location.search = '?t=demo';
+}
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function getInitials(name) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0][0];
+  return (parts[parts.length-2][0] + parts[parts.length-1][0]).toUpperCase();
+}
+
+// ============ RENDER VISIT ============
+function renderVisit() {
+  document.getElementById('patientName').textContent = visit.patientName;
+  document.getElementById('staffCount').textContent = visit.steps.length;
+  document.getElementById('visitCode').textContent = visit.visitCode;
+  document.getElementById('visitDate').textContent = visit.visitDate;
+
+  // Step path
+  const pathEl = document.getElementById('visitPath');
+  pathEl.innerHTML = visit.steps.map((s, i) => `
+    <span class="step-pill">${i+1}. ${s.label}</span>
+  `).join('');
+
+  renderStaffList();
+  updateProgress();
+}
+
+function renderStaffList() {
+  const el = document.getElementById('staffList');
+  el.innerHTML = visit.steps.map((step, i) => {
+    const r = ratings[step.staff.id];
+    const status = r ? r.status : 'pending';
+    const stars = r && r.status === 'rated' ? r.stars : 0;
+    const isRated = r && r.status === 'rated';
+    const isSkipped = r && r.status === 'skipped';
+
+    let stateHTML, borderClass;
+    if (isRated) {
+      borderClass = 'rated';
+      stateHTML = `
+        <div class="flex items-center gap-1.5 mt-1">
+          ${[1,2,3,4,5].map(n => `<span class="mini-star ${n > stars ? 'empty' : ''}">★</span>`).join('')}
+          <span class="text-xs ml-1" style="color: var(--brand-ash);">— ${LABELS[stars]}</span>
+        </div>
+      `;
+    } else if (isSkipped) {
+      borderClass = '';
+      stateHTML = `<div class="text-xs mt-1" style="color: var(--brand-ash); font-style: italic;">Đã bỏ qua</div>`;
+    } else {
+      borderClass = '';
+      stateHTML = `<div class="text-xs mt-1" style="color: var(--brand-teal);">Chạm để đánh giá →</div>`;
+    }
+
+    return `
+      <button onclick="openRating(${i})" class="staff-row ${borderClass} w-full text-left bg-white rounded-2xl p-4 card-shadow flex items-start gap-3">
+        <div class="avatar w-11 h-11 rounded-full flex-shrink-0 text-sm">${getInitials(step.staff.name)}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+            <span class="text-xs uppercase tracking-wider" style="color: var(--brand-ash);">${i+1}. ${step.label}</span>
+            <span class="text-xs" style="color: var(--brand-ash);">· ${step.time}</span>
+          </div>
+          <div class="font-semibold text-sm truncate">${step.staff.name}</div>
+          <div class="flex items-center gap-2 mt-1 flex-wrap">
+            <span class="role-badge role-${step.staff.role}">${step.staff.roleLabel}</span>
+          </div>
+          ${stateHTML}
+        </div>
+        <div class="flex-shrink-0 self-center">
+          ${isRated
+            ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="#0B6E55"><path d="M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z"/></svg>`
+            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B0B8B3" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>`
+          }
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+function updateProgress() {
+  const total = visit.steps.length;
+  const handled = Object.values(ratings).filter(r => r.status === 'rated' || r.status === 'skipped').length;
+  const rated = Object.values(ratings).filter(r => r.status === 'rated').length;
+
+  document.getElementById('progressText').textContent = `${handled}/${total}`;
+  document.getElementById('progressBar').style.width = (handled / total * 100) + '%';
+
+  const btn = document.getElementById('finishBtn');
+  // Enable when at least 1 rated, and all handled
+  const canFinish = rated > 0 && handled === total;
+  btn.disabled = !canFinish;
+  btn.style.opacity = canFinish ? '1' : '0.3';
+
+  if (handled === total && rated === 0) {
+    btn.textContent = 'Bạn chưa đánh giá ai — quay lại?';
+    btn.style.background = 'var(--brand-ash)';
+  } else {
+    btn.textContent = 'Hoàn tất đánh giá';
+    btn.style.background = 'var(--brand-teal)';
+  }
+}
+
+// ============ RATE ONE STAFF ============
+function openRating(idx) {
+  currentIdx = idx;
+  const step = visit.steps[idx];
+  const existing = ratings[step.staff.id];
+  currentDraft = existing && existing.status === 'rated'
+    ? { stars: existing.stars, tags: [...existing.tags], comment: existing.comment }
+    : { stars: 0, tags: [], comment: '' };
+
+  // Fill UI
+  document.getElementById('rateAvatar').textContent = getInitials(step.staff.name);
+  document.getElementById('rateName').textContent = step.staff.name;
+  const badge = document.getElementById('rateRoleBadge');
+  badge.className = 'role-badge role-' + step.staff.role;
+  badge.textContent = step.staff.roleLabel;
+  document.getElementById('rateContext').textContent = `Bước ${idx+1} / ${visit.steps.length} · ${step.label}`;
+  document.getElementById('rateContext2').textContent = `${step.staff.dept} · ${step.time}`;
+
+  renderStars(currentDraft.stars);
+  if (currentDraft.stars > 0) {
+    showTagsAndComment(currentDraft.stars);
+    document.getElementById('ratingLabel').textContent = LABELS[currentDraft.stars];
+    document.getElementById('ratingLabel').style.color = currentDraft.stars >= 4 ? '#0B6E55' : currentDraft.stars === 3 ? '#8A5A1A' : '#A33E2A';
+  } else {
+    document.getElementById('ratingLabel').innerHTML = '&nbsp;';
+    document.getElementById('quickTags').style.display = 'none';
+    document.getElementById('commentBox').style.display = 'none';
+  }
+  document.getElementById('commentText').value = currentDraft.comment;
+  updateSaveBtn();
+  goTo('screen-rate');
+}
+
+function backToVisit() {
+  goTo('screen-visit');
+}
+
+function renderStarsHTML(filled) {
+  return `<svg width="48" height="48" viewBox="0 0 24 24" fill="${filled ? '#D4A24C' : 'none'}" stroke="${filled ? '#D4A24C' : '#CDD3D0'}" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M12 2l2.9 6.9L22 10l-5.4 4.8L18.2 22 12 18.1 5.8 22l1.6-7.2L2 10l7.1-1.1z"/>
+  </svg>`;
+}
+
+function renderStars(n) {
+  document.querySelectorAll('.star-btn').forEach((btn, i) => {
+    btn.innerHTML = renderStarsHTML(i < n);
+    btn.classList.toggle('selected', i < n);
+  });
+}
+
+document.querySelectorAll('.star-btn').forEach((btn, i) => {
+  btn.innerHTML = renderStarsHTML(false);
+  btn.addEventListener('click', () => {
+    const v = i + 1;
+    currentDraft.stars = v;
+    // Reset tags when crossing 4/3 boundary (pos vs neg tags differ)
+    const prevPos = document.querySelectorAll('#tagContainer .chip').length > 0
+      ? document.querySelector('#tagContainer .chip').dataset.tag && TAGS_POSITIVE.includes(document.querySelector('#tagContainer .chip').dataset.tag)
+      : null;
+    const nowPos = v >= 4;
+    if (prevPos !== null && prevPos !== nowPos) {
+      currentDraft.tags = [];
+    }
+    renderStars(v);
+    const lbl = document.getElementById('ratingLabel');
+    lbl.textContent = LABELS[v];
+    lbl.style.color = v >= 4 ? '#0B6E55' : v === 3 ? '#8A5A1A' : '#A33E2A';
+    showTagsAndComment(v);
+    if (v === 5) addSparkles();
+    updateSaveBtn();
+  });
+});
+
+function showTagsAndComment(v) {
+  const tagsEl = document.getElementById('quickTags');
+  tagsEl.style.display = 'block';
+  const pool = v >= 4 ? TAGS_POSITIVE : TAGS_NEGATIVE;
+  document.getElementById('tagContainer').innerHTML = pool.map(t => {
+    const isActive = currentDraft.tags.includes(t);
+    return `<button class="chip tag-chip ${isActive ? 'active' : ''}" data-tag="${t}">${t}</button>`;
+  }).join('');
+  document.querySelectorAll('.tag-chip').forEach(c => {
+    c.addEventListener('click', () => {
+      c.classList.toggle('active');
+      currentDraft.tags = Array.from(document.querySelectorAll('.tag-chip.active')).map(x => x.dataset.tag);
+    });
+  });
+  document.getElementById('commentBox').style.display = 'block';
+}
+
+function addSparkles() {
+  const row = document.getElementById('starRow');
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.textContent = ['✦','★','✧'][i % 3];
+    s.style.color = ['#D4A24C', '#0B6E55', '#D4A24C'][i % 3];
+    s.style.left = (25 + Math.random() * 60) + '%';
+    s.style.top = '50%';
+    s.style.animationDelay = (i * 0.08) + 's';
+    row.appendChild(s);
+    setTimeout(() => s.remove(), 1400);
+  }
+}
+
+function updateSaveBtn() {
+  const btn = document.getElementById('saveRateBtn');
+  btn.disabled = currentDraft.stars === 0;
+  btn.style.opacity = currentDraft.stars === 0 ? '0.3' : '1';
+}
+
+document.getElementById('commentText').addEventListener('input', e => {
+  currentDraft.comment = e.target.value;
+});
+
+function saveRating() {
+  const step = visit.steps[currentIdx];
+  ratings[step.staff.id] = {
+    status: 'rated',
+    stars: currentDraft.stars,
+    tags: [...currentDraft.tags],
+    comment: currentDraft.comment
+  };
+  // Auto advance to next unrated, or back to overview
+  const nextIdx = findNextUnrated(currentIdx);
+  if (nextIdx !== -1) {
+    openRating(nextIdx);
+  } else {
+    renderStaffList();
+    updateProgress();
+    goTo('screen-visit');
+  }
+}
+
+function skipStaff() {
+  const step = visit.steps[currentIdx];
+  ratings[step.staff.id] = { status: 'skipped' };
+  const nextIdx = findNextUnrated(currentIdx);
+  if (nextIdx !== -1) {
+    openRating(nextIdx);
+  } else {
+    renderStaffList();
+    updateProgress();
+    goTo('screen-visit');
+  }
+}
+
+function findNextUnrated(fromIdx) {
+  for (let i = fromIdx + 1; i < visit.steps.length; i++) {
+    if (!ratings[visit.steps[i].staff.id]) return i;
+  }
+  // Wrap: look from start
+  for (let i = 0; i < fromIdx; i++) {
+    if (!ratings[visit.steps[i].staff.id]) return i;
+  }
+  return -1;
+}
+
+// ============ FINISH ============
+async function finishVisit() {
+  const ratedItems = Object.entries(ratings)
+    .filter(([_, r]) => r.status === 'rated')
+    .map(([staffId, r]) => {
+      const step = visit.steps.find(s => s.staff.id === staffId);
+      return {
+        staffId,
+        staffName: step.staff.name,
+        role: step.staff.role,
+        dept: step.staff.dept,
+        label: step.label,
+        stars: r.stars,
+        tags: r.tags,
+        comment: r.comment
+      };
+    });
+
+  const payload = {
+    token: visit.token,
+    visitCode: visit.visitCode,
+    ratings: ratedItems,
+    skippedCount: Object.values(ratings).filter(r => r.status === 'skipped').length,
+    at: new Date().toISOString()
+  };
+
+  const btn = document.getElementById('finishBtn');
+  btn.disabled = true;
+  btn.textContent = 'Đang gửi...';
+
+  try {
+    await fetch('/api/ratings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch(e) { /* demo fallback */ }
+
+  // LocalStorage for dashboard visualization
+  try {
+    const key = 'demo_ratings';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    ratedItems.forEach(r => {
+      arr.push({
+        ticket: 'PH' + Date.now().toString().slice(-7),
+        ...r,
+        at: new Date().toISOString()
+      });
+    });
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch(e) {}
+
+  // Show summary
+  const ticket = 'VP' + Date.now().toString().slice(-7);
+  document.getElementById('ticketCode').textContent = ticket;
+  document.getElementById('thanksSummary').innerHTML = ratedItems.map(r => `
+    <div class="flex items-center gap-3">
+      <div class="avatar w-8 h-8 rounded-full text-xs flex-shrink-0">${getInitials(r.staffName)}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-medium text-xs truncate">${r.staffName}</div>
+        <div class="text-xs" style="color: var(--brand-ash);">${r.label}</div>
+      </div>
+      <div class="flex gap-0.5">
+        ${[1,2,3,4,5].map(n => `<span class="mini-star ${n > r.stars ? 'empty' : ''}">★</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  goTo('screen-thanks');
+}
+
+init();
+</script>
+
+</body>
+</html>

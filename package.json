@@ -1,0 +1,13 @@
+{
+  "name": "ttyt-lien-chieu-rating",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Hệ thống chấm sao nhân viên y tế — TTYT Khu vực Liên Chiểu (v3: webhook HIS + token 1-lần + email notify)",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "npx serve public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
